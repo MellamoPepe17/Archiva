@@ -11,10 +11,7 @@ Funciona con DaVinci Resolve, Premiere Pro y After Effects. La versión 0.10.6 e
 
 ### Windows 10 y 11 de 64 bits
 
-Extrae **Archiva-0.10.6-Windows-x64.zip** y abre **Instalar.cmd** con conexión a internet.
-El asistente ofrece instalar Python 3.13 si hace falta, descarga las dependencias y genera
-**Archiva/Archiva.exe**. Conserva toda la carpeta Archiva para usar la aplicación.
-Esta edición está pendiente de verificación en Windows. El sistema controla el difuminado.
+Extrae **Archiva-0.10.6-Windows-x64.zip** y abre **Archiva.exe** dentro de la carpeta Archiva. Conserva toda la carpeta. Windows controla el difuminado.
 
 ### Mac con Apple Silicon y macOS 14.4 o posterior
 

@@ -1,0 +1,4 @@
+PySide6-Essentials>=6.8,<6.11
+zstandard>=0.23,<1
+PyInstaller>=6.13,<7
+Pillow>=11,<13

@@ -1,0 +1,6 @@
+PySide6>=6.6
+# Cristal nativo macOS (Liquid Glass / NSVisualEffectView). Solo Mac;
+# si falta, Archiva arranca igual con el cristal pintado.
+pyobjc-framework-Cocoa>=10.0; sys_platform == "darwin"
+
+zstandard>=0.23

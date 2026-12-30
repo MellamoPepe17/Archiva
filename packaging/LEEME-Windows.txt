@@ -1,0 +1,22 @@
+Archiva 0.10.6 para Windows 10 y 11 x64
+Preparación inicial con conexión a Internet
+
+1. Usa Extraer todo en una carpeta local donde tengas permiso para escribir.
+2. Haz doble clic en Instalar.cmd. Si falta Python 3.13 x64, el asistente
+   ofrece instalarlo con WinGet para tu usuario. Si WinGet no está disponible,
+   instala Python 3.13 x64 desde https://www.python.org/downloads/windows/
+   y vuelve a ejecutar Instalar.cmd.
+3. Espera a que termine. El asistente descarga las dependencias de PyPI,
+   genera la aplicación y la abre brevemente para comprobar el arranque
+   y la compresión de Resolve. Después abre la ventana de trabajo.
+4. Para volver a usarla, abre Archiva\Archiva.exe. Si la llevas a otra PC
+   Windows x64, copia toda la carpeta Archiva, incluida _internal.
+   La aplicación generada ya no necesita Python instalado.
+
+El efecto de fondo depende de Windows y de su configuración de transparencia.
+Los archivos de un proyecto de Mac pueden tener rutas distintas en Windows.
+Añade las carpetas de medios de tu PC y revisa el análisis antes de organizar.
+Para la primera prueba usa Copiar y verifica la copia en tu editor.
+
+Si la preparación falla, conserva el mensaje de la consola. Si la aplicación
+no abre, consulta %USERPROFILE%\archiva-errores.log.
