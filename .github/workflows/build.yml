@@ -1,0 +1,91 @@
+name: Archiva
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      commit: ${{ steps.prepare.outputs.commit }}
+      version: ${{ steps.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: prepare
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ -f Archiva-0.10.6-src.zip ] && [ ! -f archiva.py ]; then
+            echo '19e964a75e9ad9a1a0744cfd86ea764a09b0b0fd04b1f3d2a4581f6eeb4b7717  Archiva-0.10.6-src.zip' | sha256sum -c -
+            unzip -oq Archiva-0.10.6-src.zip -x '.github/*'
+            sed -i '14,17cExtrae **Archiva-0.10.6-Windows-x64.zip** y abre **Archiva.exe** dentro de la carpeta Archiva. Conserva toda la carpeta. Windows controla el difuminado.' README.md
+            git rm Archiva-0.10.6-src.zip
+            git add .
+            git add -f packaging/archiva.png
+            git -c user.name=Archiva -c user.email=archiva@example.invalid commit -m 'Incorporar fuentes, recursos y pruebas de Archiva 0.10.6'
+            git push origin HEAD:main
+            echo version=v0.10.6 >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "version=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          fi
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  build:
+    needs: source
+    if: needs.source.outputs.version != '' || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements-build.txt
+      - if: runner.os == 'Windows'
+        run: |
+          cmd /c packaging\build_windows.bat
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $app = Start-Process dist\Archiva\Archiva.exe -ArgumentList '--smoke-test' -Wait -PassThru
+          if ($app.ExitCode -ne 0) { exit 1 }
+          Compress-Archive -Path dist/Archiva -DestinationPath dist/Archiva-Windows-x64.zip
+      - if: runner.os == 'macOS'
+        run: |
+          python packaging/make_icon.py
+          iconutil -c icns packaging/icon.iconset -o packaging/archiva.icns
+          python -m PyInstaller --noconfirm packaging/Archiva.spec
+          dist/Archiva.app/Contents/MacOS/Archiva --smoke-test
+          ditto -c -k --keepParent --norsrc dist/Archiva.app dist/Archiva-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Archiva-${{ runner.os }}
+          path: dist/*.zip
+          if-no-files-found: error
+  release:
+    needs: [source, build]
+    if: needs.source.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.source.outputs.version }}
+          COMMIT: ${{ needs.source.outputs.commit }}
+        run: |
+          for f in Archiva-*.zip; do mv "$f" "Archiva-${TAG#v}-${f#Archiva-}"; done
+          sha256sum *.zip > SHA256SUMS.txt
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --title "Archiva $TAG" --notes 'Windows x64 · Extrae el ZIP completo y abre Archiva.exe dentro de la carpeta Archiva. Mac con Apple Silicon · Descomprime el ZIP y arrastra Archiva a Aplicaciones. La app de Mac tiene firma local sin notarización. Empieza con Copiar y comprueba los enlaces en el editor.' *.zip SHA256SUMS.txt
